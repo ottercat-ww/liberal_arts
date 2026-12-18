@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>돈트 이그노어 약국</title>
+<style>
+@font-face{font-family:"Pretendard";src:url("../fonts/PretendardVariable.woff2") format("woff2-variations"),url("../fonts/PretendardVariable.woff2") format("woff2");font-weight:45 920;font-display:swap}
+/* VOICE: 친절한 척하지만 책임은 지지 않는 수상한 약사
+   IDEA: 조제실 트레이 위에 정체불명의 약 하나가 놓임
+   PICTURE: 모눈 트레이 위 픽셀 약 (동그라미/타원/캡슐/약통), 1~3색 섞임
+   COLOUR/TYPE: 흰 바탕 + 모눈 + 파랑, 약만 여러 색 / Pretendard
+   LAYOUT: 약 트레이(왼쪽) + 상담 카드(오른쪽), 860px 이하 세로 */
+:root{color-scheme:dark;--bg:#000;--ink:#f5f5f5;--mute:#9a9aa0;--blue:#3d6bff;--deep:#1238ff;--pale:#141a33;--card:#0e0e10;--line:#26262b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard",system-ui,sans-serif;overflow-x:clip}
+h1,h2{margin:0;line-height:1.15;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.home{display:inline-block;margin:16px max(5vw,16px) 0;padding:8px 14px;border:1px solid var(--line);border-radius:999px;color:var(--mute);text-decoration:none;font-size:14px}
+.home:hover{color:var(--ink);border-color:var(--blue)}
+.top{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 8px}
+.top h1{font-size:clamp(32px,5vw,48px);font-weight:800;color:var(--ink)}
+.top p{margin:8px 0 0;color:var(--mute);max-width:62ch}
+</style>
+<a class="home" href="../index.html">← 메뉴로</a>
+<header class="top">
+  <h1>돈트 이그노어 약국</h1>
+  <p>여기서 파는 약이 제대로 된 약일 것이라 생각합니까? 흐음, 어쩌면 당신에게는요!</p>
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(5vw,16px) 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:24px}
+.tray{position:relative;display:grid;place-items:center;padding:24px;min-height:400px}
+.tray svg{width:min(100%,380px);height:auto;shape-rendering:crispEdges}
+.tray .pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+.tray .emp{color:var(--mute);font-size:15px;text-align:center}
+.shape{position:absolute;left:16px;top:14px;padding:2px 10px;border-radius:6px;background:var(--deep);color:#fff;font-size:13px;font-weight:600}
+.desk{display:flex;flex-direction:column;gap:12px;padding:clamp(20px,3vw,36px)}
+.q{font-size:clamp(26px,3.4vw,34px);font-weight:800}
+.note{margin:0;color:var(--mute)}
+.opts{display:grid;gap:8px;margin-top:6px}
+.opt{min-height:52px;padding:0 18px;text-align:left;border:1px solid #3a3a42;border-radius:14px;background:transparent;color:var(--ink);font-weight:500}
+.opt:hover{border-color:var(--blue);background:#11131c}
+.opt[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+.res{margin-top:8px;padding-top:16px;border-top:1px dashed #3a3a42;display:flex;flex-direction:column;gap:8px}
+.reply{margin:0;font-weight:600;color:#8fb3ff}
+.name{font-size:clamp(28px,3.8vw,40px);font-weight:800;line-height:1.15}
+.eff{margin:0;font-size:17px}
+.eff b{display:inline-block;margin-inline-end:8px;padding:0 8px;border-radius:4px;background:var(--deep);color:#fff;font-size:13px}
+.cnt{margin:0;color:var(--mute);font-size:13px}
+.hide{display:none!important}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.tray{min-height:280px}}
+</style>
+<main class="wrap">
+  <section class="box tray" aria-hidden="true">
+    <span class="shape hide" id="shape"></span>
+    <svg id="pill" viewBox="0 0 240 240"></svg>
+    <p class="emp" id="emp">조제 트레이가 비어 있어요</p>
+  </section>
+  <section class="box desk">
+    <h2 class="q">무슨 일로 오셨나요?</h2>
+    <p class="note">약을 드리는 것까지는 제 몫이지만, 그 이후부터는 당신의 책임입니다.</p>
+    <div class="opts" id="opts">
+      <button class="opt" data-r="그렇다면...">삶이 무료해요</button>
+      <button class="opt" data-r="...다 아시면서 왜 오셨죠?">난 모든 걸 알고 왔어</button>
+      <button class="opt" data-r="재미는 상대적인 것이죠..">재밌는 거 없어요?</button>
+    </div>
+    <div class="res hide" id="res" aria-live="polite">
+      <p class="reply" id="reply"></p>
+      <div class="name" id="name"></div>
+      <p class="eff"><b>효능</b><span id="eff"></span></p>
+    </div>
+    <p class="cnt" id="cnt"></p>
+  </section>
+</main>
+
+<script>
+{
+const DRUGS=[["아마니타 캡슐", "세상이 너무 또렷하게 보입니다. 아니, 정확히는… 색이 너무 또렷하게 보여요. 모든 색이 네온사인처럼 보입니다, 아아, 어지러워!"], ["델핀 정", "갑자기 기분이 좋아집니다. 히죽히죽 웃음이 나옵니다. 아, 세상이 빙빙 돌아요!"], ["아마폴라 환", "거울이든 유리판이든, 자신의 얼굴이 보이는 곳 어디라면 멈춰서게 됩니다. 아아, 나, 너무 아름다워…"], ["코코이 정", "내 모든 체액에서 기묘한 냄새가 납니다. 왜인지 자신감이 줄어듭니다. 뭐라고요? 아무 냄새도 안 난다고요? 아니야, 아니야! 가까이 오지마!"], ["톡신 정", "모든 고통이 사라집니다. 지금의 나는 완전한 무통! 그 무엇을 해도 아프지 않아요, 하하하!"], ["코누스 캡슐", "일시적으로 치아가 아주 뾰족해집니다. 입을 다물기가 힘듭니다. 습관적으로 입을 다물었다가는 피가 철철입니다."], ["피토후이나 환", "지나다니는 모든 개체의 속마음이 들리는 것 같습니다. 아아, 시끄러워. 뭐라고? 내 주변에 지금 아무도 없다고요?"], ["움가누 정", "모든 두려움이 사라집니다. 두려움이 뭐죠? 이 **! 꼴리는대로 다 패고 다니겠ㅅㅂ니다."]];
+const PAL=["#ff4d6d","#ffb703","#06d6a0","#118ab2","#8338ec","#ff7b00","#f72585","#4cc9f0","#b5e48c","#ffd6e0","#ffffff","#2b2d42","#e63946","#1238ff","#9d4edd","#00b4d8","#fcbf49","#c1121f"];
+const SHAPES=[["circle","동그라미"],["oval","타원형"],["capsule","캡슐형"],["bottle","약통"]];
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const N=24,CS=10;
+
+// 칸마다 어떤 색 영역인지 돌려줌 (-1 = 바깥)
+function region(shape,x,y,n){
+  const cx=x+.5,cy=y+.5;
+  if(shape==='circle'){
+    if((cx-12)**2+(cy-12)**2>9.5**2)return -1;
+    return n===1?0:n===2?(cx<12?0:1):(cx<8.8?0:cx<15.2?1:2);
+  }
+  if(shape==='oval'){
+    if(((cx-12)/10.5)**2+((cy-12)/6.5)**2>1)return -1;
+    return n===1?0:n===2?(cy<12?0:1):(cy<9.8?0:cy<14.2?1:2);
+  }
+  if(shape==='capsule'){
+    const r=5.5,ax=6.5,bx=17.5;
+    const inside=(cx>=ax&&cx<=bx&&Math.abs(cy-12)<=r)||(cx-ax)**2+(cy-12)**2<=r*r||(cx-bx)**2+(cy-12)**2<=r*r;
+    if(!inside)return -1;
+    return n===1?0:n===2?(cx<12?0:1):(cx<10?0:cx<14?1:2);
+  }
+  // bottle
+  const cap=cx>=7&&cx<=17&&cy>=2&&cy<=6.5;
+  const neck=cx>=8.5&&cx<=15.5&&cy>6.5&&cy<=8;
+  const body=cx>=5&&cx<=19&&cy>8&&cy<=22&&!((cx<6||cx>18)&&(cy<9||cy>21));
+  if(cap)return 0;
+  if(neck)return 9;
+  if(body){
+    if(cy>=12&&cy<=17.5)return n===3?2:8;
+    return n===1?0:1;
+  }
+  return -1;
+}
+// 약 이름의 제형에 맞는 모양: 캡슐 → 캡슐형/약통, 정 → 동그라미/타원형/약통, 환 → 동그라미/약통
+const FORM={'캡슐':['capsule','capsule','bottle'],'정':['circle','oval','bottle'],'환':['circle','circle','bottle']};
+function drawPill(name){
+  const k=Object.keys(FORM).find(f=>name.endsWith(f));const form=k?pick(FORM[k]):null;
+  const sh=SHAPES.find(x=>x[0]===form)||pick(SHAPES),n=1+Math.floor(Math.random()*3),cols=[];
+  while(cols.length<n){const c=pick(PAL);if(!cols.includes(c))cols.push(c)}
+  const g=[];for(let y=0;y<N;y++){g[y]=[];for(let x=0;x<N;x++)g[y][x]=region(sh[0],x,y,n)}
+  const fill=r=>r===8?'#ffffff':r===9?'#d9dbe6':cols[Math.min(r,n-1)];
+  let s='';
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const r=g[y][x];if(r<0)continue;
+    const edge=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{const v=(g[y+dy]||[])[x+dx];return v===undefined||v<0});
+    s+=`<rect x="${x*CS}" y="${y*CS}" width="${CS}" height="${CS}" fill="${edge?'#e8e8ec':fill(r)}"/>`;
+  }
+  // 반짝임
+  const hl={circle:[[7,7],[8,7],[7,8]],oval:[[5,9],[6,9],[6,8]],capsule:[[4,9],[5,9],[4,10]],bottle:[[7,10],[7,11],[7,12]]}[sh[0]];
+  hl.forEach(([x,y])=>{if(g[y][x]>=0)s+=`<rect x="${x*CS}" y="${y*CS}" width="${CS}" height="${CS}" fill="#fff" opacity=".75"/>`});
+  if(sh[0]==='bottle')s+=`<rect x="${8*CS}" y="${14*CS}" width="${8*CS}" height="${CS}" fill="#111" opacity=".25"/>`;
+  const svg=$('pill');svg.innerHTML=`<g class="pop" style="transform-origin:120px 120px">${s}</g>`;
+  $('emp').classList.add('hide');
+  $('shape').textContent=sh[1]+' / '+n+'색';$('shape').classList.remove('hide');
+}
+
+let bag=[],last=null,seen=new Set();
+function refill(){bag=DRUGS.map((_,i)=>i);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}if(bag.length>1&&bag[bag.length-1]===last)bag.unshift(bag.pop())}
+$('opts').addEventListener('click',e=>{
+  const b=e.target.closest('.opt');if(!b)return;
+  document.querySelectorAll('.opt').forEach(o=>o.setAttribute('aria-pressed',String(o===b)));
+  if(!bag.length)refill();
+  const i=bag.pop();last=i;seen.add(i);
+  $('reply').textContent='약사: '+b.dataset.r;
+  $('name').textContent=DRUGS[i][0];$('eff').textContent=DRUGS[i][1];
+  $('res').classList.remove('hide');
+  $('cnt').textContent=`전체 ${DRUGS.length}종 중 ${seen.size}종 받아봤어요`;
+  drawPill(DRUGS[i][0]);
+});
+}
+</script>
+</body>
+</html>

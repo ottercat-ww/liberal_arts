@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에브리 책방</title>
+<style>
+@font-face{font-family:"Pretendard";src:url("../fonts/PretendardVariable.woff2") format("woff2-variations"),url("../fonts/PretendardVariable.woff2") format("woff2");font-weight:45 920;font-display:swap}
+/* VOICE: 불친절하고 수상한 뒷골목 책방, 삐딱한 직원
+   IDEA: 제멋대로 쌓인 책과 DVD 더미, 직원이 하나를 쑥 뽑아 건넴
+   PICTURE: 검은 바탕 위 파란 픽셀 책장, 납작한 책 더미와 네모난 DVD 케이스가 삐뚤게 쌓임
+   COLOUR/TYPE: 검정 + 흰색/회색 + 파랑 / Pretendard
+   LAYOUT: 입구 질문 화면 → 책 더미(왼쪽) + 직원 카드(오른쪽), 860px 이하 세로 */
+:root{color-scheme:dark;--bg:#000;--card:#0e0e10;--ink:#f5f5f5;--mute:#9a9aa0;--line:#26262b;--blue:#3d6bff;--deep:#1238ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2{margin:0;line-height:1.15;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.home{display:inline-block;margin:16px max(5vw,16px) 0;padding:8px 14px;border:1px solid var(--line);border-radius:999px;color:var(--mute);text-decoration:none;font-size:14px}
+.home:hover{color:var(--ink);border-color:var(--blue)}
+.gate{max-width:640px;margin:0 auto;padding:clamp(48px,12vh,120px) max(5vw,16px) 64px;display:flex;flex-direction:column;gap:22px}
+.gate h1{font-size:clamp(34px,6vw,52px);font-weight:800}
+.opts{display:grid;gap:10px}
+.opt{min-height:60px;padding:0 20px;text-align:left;border:1px solid #3a3a42;border-radius:14px;background:var(--card);font-size:18px;font-weight:500}
+.opt:hover:not(:disabled){border-color:var(--blue);background:#11131c}
+.opt:disabled{cursor:default;opacity:.35}
+.opt.sel{opacity:1;border-color:var(--blue)}
+.kick{margin:0;font-size:clamp(22px,3.4vw,30px);font-weight:700;color:var(--blue);min-height:1.4em}
+.shake{animation:sh .4s ease}
+@keyframes sh{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+</style>
+<a class="home" href="../index.html">← 메뉴로</a>
+
+<section class="gate" id="gate">
+  <h1>뭐야, 몇 살이야?</h1>
+  <div class="opts" id="opts">
+    <button class="opt" data-a="baby">응애 나 애기♥</button>
+    <button class="opt" data-a="adult">성인입니다</button>
+    <button class="opt" data-a="who">내가 누군지 모르느냐</button>
+  </div>
+  <p class="kick" id="kick" role="alert"></p>
+</section>
+
+<style>
+.top{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 8px}
+.top h1{font-size:clamp(34px,5vw,48px);font-weight:800}
+.top p{margin:8px 0 0;color:var(--mute)}
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(5vw,16px) 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:24px}
+.pile{display:grid;place-items:center;padding:24px;min-height:400px}
+.pile svg{width:100%;max-width:460px;height:auto;shape-rendering:crispEdges;overflow:visible}
+.it{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.it.out{transform:translateX(18px)}
+.it.out rect.body{fill:#fff}
+.clerk{display:flex;flex-direction:column;gap:12px;padding:clamp(20px,3vw,36px)}
+.q{font-size:clamp(26px,3.4vw,36px);font-weight:800}
+.desc{margin:0;color:var(--mute)}
+.res{margin-top:6px;padding-top:16px;border-top:1px dashed #3a3a42;min-height:150px;display:flex;flex-direction:column;gap:8px}
+.kind{align-self:flex-start;padding:2px 10px;border-radius:6px;background:var(--deep);color:#fff;font-size:13px;font-weight:600}
+.ttl{font-size:clamp(26px,3.6vw,38px);font-weight:800;line-height:1.15}
+.say{margin:0;color:#c9d6ff}
+.btn{margin-top:auto;min-height:56px;border:0;border-radius:14px;background:var(--deep);color:#fff;font-size:18px;font-weight:500}
+.btn:hover{background:#2a4cff}
+.cnt{margin:0;color:var(--mute);font-size:13px}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.pile{min-height:280px}}
+</style>
+<div id="shop" class="hide">
+  <header class="top">
+    <h1>에브리 책방</h1>
+    <p>뭔놈의 부인 없다고 말했다 나는.</p>
+  </header>
+  <main class="wrap">
+    <section class="box pile" aria-hidden="true"><svg id="pile"></svg></section>
+    <section class="box clerk">
+      <h2 class="q">뭐 찾는데?</h2>
+      <p class="desc">직원이 삐뚜름하게 서서 당신을 훑어봅니다.</p>
+      <div class="res hide" id="res" aria-live="polite">
+        <span class="kind" id="kind"></span>
+        <div class="ttl" id="ttl"></div>
+        <p class="say" id="say"></p>
+      </div>
+      <button class="btn" id="ask">저는...</button>
+      <p class="cnt" id="cnt"></p>
+    </section>
+  </main>
+</div>
+
+<script>
+{
+const ITEMS=[["그리고 아무도 없었다","소설"],["십각관의 살인","소설"],["데이지 다커","소설"],["게스트 리스트","소설"],["헌팅 파티","소설"],["노 이스케이프","소설"],["큐브","DVD"],["쏘우","DVD"],["더 씽","DVD"],["디센트","DVD"],["아메리칸 사이코","소설"],["O 이야기","소설"],["북회귀선","소설"],["채털리 부인의 연인","소설"],["120일간의 소돔","소설"],["님포매니악","DVD"],["살로 소돔의 120일","DVD"],["크래쉬","DVD"],["송곳니","DVD"],["양들의 침묵","소설"],["레드 드래곤","소설"],["살인자의 기억법","소설"],["검은 집","소설"],["악의","소설"],["마인드헌터","논픽션"],["세븐","DVD"],["조디악","DVD"],["양들의 침묵","DVD"],["추격자","DVD"],["시계태엽 오렌지","소설"],["파리대왕","소설"],["블러드 메리디안","소설"],["배틀로얄","소설"],["향수","소설"],["눈먼 자들의 도시","소설"],["올드보이","DVD"],["미드소마","DVD"],["컴 앤 씨","DVD"],["시계태엽 오렌지","DVD"],["1984","소설"],["멋진 신세계","소설"],["시녀 이야기","소설"],["로드","소설"],["파운데이션","소설"],["스탠드","소설"],["칠드런 오브 맨","DVD"],["더 로드","DVD"],["스레드","DVD"],["설국열차","DVD"],["애마청년","DVD"],["젖소청년","DVD"]];
+const SAY=["너 뭘 좀 아는구나?","너도 제정신 아니다~","이걸 달라고? 헐...","으, 나도 이건 좀;","이건 봐줄만 하지."];
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+// 입구
+$('opts').addEventListener('click',e=>{
+  const b=e.target.closest('.opt');if(!b||b.disabled)return;
+  const a=b.dataset.a;
+  if(a==='adult'){$('gate').classList.add('hide');$('shop').classList.remove('hide');draw();return}
+  document.querySelectorAll('.opt').forEach(o=>o.disabled=true);b.classList.add('sel');
+  const k=$('kick');k.textContent=a==='baby'?'애들은 가라~':'이 새끼가 미쳤나... 당장 안 꺼져!';
+  k.classList.remove('shake');void k.offsetWidth;k.classList.add('shake');
+});
+
+// 책 더미 그리기 (1칸 = 10)
+const C=10,COLS=34,ROWS=30,SH=[10,20,29];
+let els=[];
+function draw(){
+  const S=$('pile');S.setAttribute('viewBox',`0 0 ${COLS*C} ${ROWS*C}`);
+  let s=`<rect x="0" y="0" width="${COLS*C}" height="${ROWS*C}" fill="none" stroke="#3d6bff" stroke-width="${C}"/>`;
+  SH.forEach(y=>{s+=`<rect x="0" y="${y*C}" width="${COLS*C}" height="${C}" fill="#3d6bff"/>`});
+  let k=0;
+  SH.forEach((base,si)=>{
+    const top=si?SH[si-1]+1:1;
+    let x=1.5;
+    while(x<COLS-4){
+      const sw=Math.min(4+Math.floor(Math.random()*4),COLS-1.5-x);if(sw<4)break;
+      let y=base;const lean=(Math.random()-.5)*6;
+      s+=`<g transform="rotate(${lean.toFixed(1)} ${(x+sw/2)*C} ${base*C})">`;
+      let n=0;
+      while(true){
+        const dvd=Math.random()<.45;
+        const w=dvd?4:Math.max(4,sw-Math.floor(Math.random()*2)),h=dvd?.6:1+Math.floor(Math.random()*2)*.5;
+        if(y-h<top+.3)break;
+        y-=h;const ox=x+(Math.random()-.5)*1.4+(sw-w)/2;
+        if(dvd){
+          s+=`<g class="it" data-t="DVD"><rect class="body" x="${(ox*C).toFixed(1)}" y="${(y*C).toFixed(1)}" width="${w*C}" height="${h*C}" fill="#d8d8de" stroke="#000" stroke-width="1"/><rect x="${(ox*C+3).toFixed(1)}" y="${(y*C+1.5).toFixed(1)}" width="3" height="${h*C-3}" fill="#1238ff"/></g>`;
+        }else{
+          const o=(.45+Math.random()*.55).toFixed(2);
+          s+=`<g class="it" data-t="책"><rect class="body" x="${(ox*C).toFixed(1)}" y="${(y*C).toFixed(1)}" width="${w*C}" height="${h*C}" fill="#3d6bff" fill-opacity="${o}" stroke="#000" stroke-width="1"/><rect x="${((ox+w)*C-4).toFixed(1)}" y="${(y*C+2).toFixed(1)}" width="2" height="${h*C-4}" fill="#fff" opacity=".5"/></g>`;
+        }
+        n++;if(n>=3&&Math.random()<.07)break;
+      }
+      s+='</g>';
+      x+=sw+(Math.random()<.2?.5:0);
+    }
+  });
+  S.innerHTML=s;els=[...S.querySelectorAll('.it')];
+}
+
+let bag=[],last=null,seen=new Set(),lastSay=null;
+function refill(){bag=ITEMS.map((_,i)=>i);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}if(bag.length>1&&bag[bag.length-1]===last)bag.unshift(bag.pop())}
+$('ask').addEventListener('click',()=>{
+  if(!bag.length)refill();
+  const i=bag.pop();last=i;seen.add(i);
+  const [t,kind]=ITEMS[i];
+  $('res').classList.remove('hide');
+  $('kind').textContent=kind;$('ttl').textContent=t;
+  let sy;do{sy=pick(SAY)}while(sy===lastSay);lastSay=sy;
+  $('say').textContent='직원: '+sy;
+  $('cnt').textContent=`전체 ${ITEMS.length}개 중 ${seen.size}개 받아봤어요`;
+  els.forEach(e=>e.classList.remove('out'));
+  const want=kind==='DVD'?'DVD':'책';const same=els.filter(e=>e.dataset.t===want);
+  (same.length?pick(same):pick(els)).classList.add('out');
+});
+}
+</script>
+</body>
+</html>

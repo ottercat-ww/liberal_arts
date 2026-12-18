@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>명상 교실</title>
+<style>
+@font-face{font-family:"Pretendard";src:url("../fonts/PretendardVariable.woff2") format("woff2-variations"),url("../fonts/PretendardVariable.woff2") format("woff2");font-weight:45 920;font-display:swap}
+/* VOICE: 고요한 척하지만 은근히 약 올리는 명상 선생님
+   IDEA: 우주 한가운데 떠다니는 잡념 하나, 잡으려 하면 순간이동
+   PICTURE: 별이 박힌 검은 하늘 전체가 무대, 하얀 원 '잡념'
+   COLOUR/TYPE: 검정 + 흰 별 + 흰 원 + 파란 글자 / Pretendard
+   LAYOUT: 시작 화면 → 전체 화면 게임 + 상단 타이머 → 결과 카드 */
+:root{color-scheme:dark;--bg:#000;--ink:#f5f5f5;--mute:#9a9aa0;--blue:#1238ff;--line:#26262b}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard",system-ui,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.sky{position:fixed;inset:0;pointer-events:none}
+.sky svg{width:100%;height:100%}
+.home{position:fixed;left:16px;top:16px;z-index:5;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(0,0,0,.6);color:var(--mute);text-decoration:none;font-size:14px}
+.home:hover{color:var(--ink);border-color:var(--blue)}
+.timer{position:fixed;right:20px;top:14px;z-index:5;font-size:clamp(22px,3vw,30px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.timer small{font-size:.55em;color:var(--mute);font-weight:500;margin-inline-start:4px}
+</style>
+<div class="sky" aria-hidden="true"><svg id="stars"></svg></div>
+<a class="home" href="../index.html">← 메뉴로</a>
+<div class="timer hide" id="timer" aria-live="off"><span id="t">0.00</span><small>초</small></div>
+
+<style>
+.panel{position:fixed;inset:0;z-index:3;display:grid;place-items:center;padding:24px}
+.card{width:min(100%,520px);display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+.card h1{font-size:clamp(34px,6vw,52px);font-weight:800;line-height:1.1}
+.card p{color:var(--mute);margin:0}
+.go{min-height:60px;padding:0 28px;border:0;border-radius:999px;background:#f5f5f5;color:var(--blue);font-size:18px;font-weight:700;letter-spacing:.02em}
+.go:hover{background:#fff}
+.rec{font-size:clamp(48px,10vw,80px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;color:#fff}
+.rec small{font-size:.35em;color:var(--mute);font-weight:500;margin-inline-start:6px}
+.best{font-size:15px;color:var(--mute)}
+.best b{color:#8fb3ff;font-weight:600}
+.msg{font-size:clamp(20px,3vw,26px);font-weight:700;color:#fff}
+</style>
+<section class="panel" id="intro">
+  <div class="card">
+    <h1>명상 교실</h1>
+    <p>선생님과 머릿속을 비우고, 잡념을 떨쳐내어봅시다.<br>반드시 정숙을 지켜주세요. 자면 안 됩니다!</p>
+    <button class="go" id="start">잡념을 없애기 위해 집중해봅시다.</button>
+  </div>
+</section>
+
+<section class="panel hide" id="done">
+  <div class="card">
+    <p class="msg">무언가에 집중하니 잡념이 사라졌네요!</p>
+    <div class="rec"><span id="rec"></span><small>초</small></div>
+    <p class="best" id="best"></p>
+    <button class="go" id="again">다시 집중하기</button>
+  </div>
+</section>
+
+<style>
+#target{position:fixed;z-index:4;left:0;top:0;width:100px;height:100px;border-radius:50%;border:0;background:#f5f5f5;color:var(--blue);font-size:20px;font-weight:800;letter-spacing:.1em;display:grid;place-items:center;box-shadow:0 0 30px rgba(255,255,255,.35);touch-action:none}
+#target.blink{animation:blink .18s ease}
+@keyframes blink{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
+</style>
+<button id="target" class="hide" aria-label="잡념">잡념</button>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+// 휴대폰(터치 화면)에서는 원을 작게 (PC는 100px 그대로)
+const coarse=matchMedia('(pointer: coarse)').matches;
+const SIZE=coarse?30:100;
+const tgt=$('target');
+if(coarse){tgt.style.width=tgt.style.height=SIZE+'px';tgt.style.fontSize='9px';tgt.style.letterSpacing='0'}
+let running=false,t0=0,raf=0,moveTimer=0,autoTimer=0,best=null;
+try{const v=parseFloat(localStorage.getItem('meditate-best'));if(v>0)best=v}catch(e){}
+
+// 별
+const st=$('stars');
+function drawStars(){const W=innerWidth,H=innerHeight;let s='';for(let i=0;i<160;i++)s+=`<circle cx="${(Math.random()*W).toFixed(1)}" cy="${(Math.random()*H).toFixed(1)}" r="${(Math.random()*1.4+.3).toFixed(2)}" fill="#fff" opacity="${(Math.random()*.7+.2).toFixed(2)}"/>`;st.setAttribute('viewBox',`0 0 ${W} ${H}`);st.innerHTML=s}
+drawStars();addEventListener('resize',()=>{drawStars();if(running)place()});
+
+// 잡념 위치 옮기기 (현재 위치에서 충분히 먼 곳으로)
+let px=-999,py=-999;
+function place(){
+  const top=64,W=innerWidth-SIZE,H=innerHeight-SIZE;let x,y,k=0;
+  do{x=Math.random()*Math.max(W,0);y=top+Math.random()*Math.max(H-top,0);k++}while(Math.hypot(x-px,y-py)<Math.min(innerWidth,innerHeight)*.35&&k<30);
+  px=x;py=y;tgt.style.left=x+'px';tgt.style.top=y+'px';
+  tgt.classList.remove('blink');void tgt.offsetWidth;tgt.classList.add('blink');
+}
+// 마우스가 닿으면 0.02초 뒤 순간이동 (숫자를 바꾸면 난이도 조절, 1000 = 1초)
+const DODGE_MS=20;
+function dodge(){
+  if(!running||moveTimer)return;
+  moveTimer=setTimeout(()=>{moveTimer=0;if(running)place()},DODGE_MS);
+}
+tgt.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')dodge()});
+tgt.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')dodge()});
+// 터치 화면: 마우스가 없으니 잡념이 혼자 0.3~0.6초마다 순간이동
+function autoMove(){if(!running)return;place();autoTimer=setTimeout(autoMove,300+Math.random()*300)}
+
+const fmt=v=>v.toFixed(2);
+function tick(){if(!running)return;$('t').textContent=fmt((performance.now()-t0)/1000);raf=requestAnimationFrame(tick)}
+
+function start(){
+  $('intro').classList.add('hide');$('done').classList.add('hide');
+  $('timer').classList.remove('hide');tgt.classList.remove('hide');
+  px=py=-999;running=true;place();t0=performance.now();tick();
+  if(coarse)autoTimer=setTimeout(autoMove,400);
+}
+tgt.addEventListener('pointerdown',e=>{
+  if(!running)return;e.preventDefault();
+  const sec=(performance.now()-t0)/1000;
+  running=false;clearTimeout(moveTimer);moveTimer=0;clearTimeout(autoTimer);cancelAnimationFrame(raf);
+  $('t').textContent=fmt(sec);
+  tgt.classList.add('hide');
+  const isBest=best===null||sec<best;
+  if(isBest){best=sec;try{localStorage.setItem('meditate-best',String(sec))}catch(e){}}
+  $('rec').textContent=fmt(sec);
+  $('best').innerHTML='';
+  const b=document.createElement('b');b.textContent=fmt(best)+'초';
+  $('best').append(isBest?'새 최고 기록이에요! ':'최고 기록 ',b);
+  $('done').classList.remove('hide');
+});
+$('start').addEventListener('click',start);
+$('again').addEventListener('click',start);
+}
+</script>
+</body>
+</html>

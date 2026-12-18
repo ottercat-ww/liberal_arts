@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>다도 교실</title>
+<style>
+@font-face{font-family:"Pretendard";src:url("../fonts/PretendardVariable.woff2") format("woff2-variations"),url("../fonts/PretendardVariable.woff2") format("woff2");font-weight:45 920;font-display:swap}
+/* VOICE: 조용하고 다정한 다도 선생님, 한 잔씩 꺼내 보여줌
+   IDEA: 모눈종이 위 도트 찻잔에 차가 새로 따라짐, 수색이 곧 그림
+   PICTURE: 도트 찻잔, 수면이 실제 수색으로 바뀌고 잔에 종류 아이콘이 찍힘
+   COLOUR/TYPE: 흰 바탕 + 모눈 + 파랑, 차만 제 색 / Pretendard
+   LAYOUT: 찻잔(왼쪽) + 설명 카드(오른쪽), 위에 종류 버튼, 860px 이하 세로 */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#6b6b74;--blue:#1238ff;--pale:#eef1ff;--grid:#e9ecf7;--tea:#c8873a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard",system-ui,sans-serif;overflow-x:clip;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+h1,h2{margin:0;line-height:1.15;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.home{display:inline-block;margin:16px max(5vw,16px) 0;padding:8px 14px;border:1px solid var(--blue);border-radius:999px;color:var(--blue);background:#fff;text-decoration:none;font-size:14px}
+.home:hover{background:var(--pale)}
+.top{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 4px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between}
+.top h1{font-size:clamp(32px,5vw,48px);font-weight:800;color:var(--blue)}
+.cnt{color:var(--mute);font-size:14px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px;max-width:1240px;margin:0 auto;padding:10px max(5vw,16px) 0}
+.chip{min-height:40px;padding:4px 14px;border:2px solid var(--blue);background:#fff;color:var(--blue);font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--blue);color:#fff}
+</style>
+<a class="home" href="../index.html">← 메뉴로</a>
+<header class="top">
+  <h1>다도 교실</h1>
+  <span class="cnt" id="cnt"></span>
+</header>
+<nav class="chips" id="chips" aria-label="차 종류 거르기"></nav>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(5vw,16px) 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.box{background:#fff;border:2px solid var(--blue)}
+.stage{position:relative;display:grid;place-items:center;padding:28px 20px;min-height:400px;background:color-mix(in oklab,var(--tea) 14%,#fff);transition:background .5s}
+.stage svg{width:min(100%,420px);height:auto;shape-rendering:crispEdges}
+.tag{position:absolute;left:14px;top:12px;padding:2px 10px;background:var(--blue);color:#fff;font-size:13px;font-weight:600}
+.hex{position:absolute;right:14px;bottom:10px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.lq{animation:pour .5s steps(4)}
+@keyframes pour{0%{opacity:0}100%{opacity:1}}
+.st{animation:steam 1.8s steps(1) infinite}
+@keyframes steam{0%{opacity:.9}33%{opacity:.35}66%{opacity:0}}
+.card{display:flex;flex-direction:column;gap:12px;padding:clamp(20px,3vw,34px)}
+.where{font-weight:600;color:var(--blue)}
+.card h2{font-size:clamp(32px,4.4vw,46px);font-weight:800}
+.orig{color:var(--mute);font-size:15px;margin-top:-6px}
+.desc{margin:0;font-size:17px;max-width:62ch}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:15px;padding-top:12px;border-top:1px dashed var(--blue)}
+.facts dt{color:var(--mute);white-space:nowrap}.facts dd{margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:8px}
+.go{flex:1 1 220px;min-height:56px;border:0;background:var(--blue);color:#fff;font-size:18px;font-weight:600}
+.go:hover{background:#0024d6}
+.back{min-height:56px;padding:0 20px;border:2px solid var(--blue);background:#fff;color:var(--blue);font-weight:600}
+.back:disabled{border-color:#c9cbd6;color:#a0a2ad;cursor:default}
+.hint{color:var(--mute);font-size:13px;margin:0}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{min-height:300px}}
+</style>
+<main class="wrap">
+  <section class="box stage" aria-hidden="true">
+    <span class="tag" id="tag"></span>
+    <svg id="cup" viewBox="0 0 240 160"></svg>
+    <span class="hex" id="hex"></span>
+  </section>
+  <article class="box card" aria-live="polite">
+    <div class="where" id="where"></div>
+    <h2 id="name"></h2>
+    <div class="orig" id="orig"></div>
+    <p class="desc" id="desc"></p>
+    <dl class="facts">
+      <dt>맛과 향</dt><dd id="taste"></dd>
+      <dt>우리는 법</dt><dd id="brew"></dd>
+    </dl>
+    <div class="btns">
+      <button class="back" id="back" disabled>이전 차</button>
+      <button class="go" id="go">다른 차 따르기</button>
+    </div>
+    <p class="hint">스페이스바나 → 키로도 넘길 수 있어요. 우리는 온도와 시간은 일반적인 기준이에요.</p>
+  </article>
+</main>
+
+<script>
+{
+const T=[
+["다즐링","Darjeeling","인도 / 서벵골","홍차","leaf","#d39a4a","히말라야 산자락의 고지대 다원에서 나는 홍차예요. 수확 시기에 따라 봄의 퍼스트 플러시, 여름의 세컨드 플러시로 나뉘고 맛이 꽤 달라요.","머스캣 포도 / 꽃 / 가벼운 떫음","95°C / 3분"],
+["아쌈","Assam","인도 / 아쌈 주","홍차","leaf","#8b3a14","브라마푸트라강 유역 저지대에서 자라는 아쌈종 차나무로 만들어요. 진하고 묵직해서 밀크티 베이스로 많이 쓰여요.","몰트 / 구운 빵 / 진한 바디감","100°C / 3~4분"],
+["우바","Uva","스리랑카 / 우바 주","홍차","leaf","#b5521c","스리랑카(실론) 동쪽 고지대에서 나는 홍차예요. 건조한 계절풍이 부는 7~9월에 딴 잎이 특히 향이 좋다고 알려져 있어요.","멘톨 같은 청량감 / 장미 / 또렷한 떫음","95°C / 3분"],
+["기문 홍차","祁门红茶 (Keemun)","중국 / 안후이성","홍차","leaf","#9e3d1e","가늘고 검게 말린 잎이 특징인 중국 홍차예요. 다즐링, 우바와 함께 세계 3대 홍차로 자주 꼽혀요.","난초 / 은은한 훈연 / 코코아","90~95°C / 3분"],
+["정산소종","正山小种 (Lapsang Souchong)","중국 / 푸젠성 우이산","홍차","smoke","#7a2e17","소나무 장작 연기로 잎을 말려 강한 훈연 향을 입힌 홍차예요. 홍차의 원형으로 여겨지기도 해요.","소나무 연기 / 용안 / 달콤한 여운","95°C / 3분"],
+["얼그레이","Earl Grey","영국","가향 홍차","fruit","#b0602a","홍차에 감귤류인 베르가못 오일로 향을 입힌 블렌드예요. 19세기 영국 그레이 백작의 이름에서 유래했다고 전해져요.","베르가못 / 상큼한 시트러스","95°C / 3분"],
+["마살라 차이","मसाला चाय (Masala Chai)","인도","향신료 밀크티","spice","#c58b5a","홍차를 우유, 설탕, 카다멈·생강·계피·정향 같은 향신료와 함께 냄비에 끓여 만들어요. 인도 길거리 노점의 대표 음료예요.","향신료 / 진한 우유 / 단맛","냄비에 물·향신료 끓인 뒤 찻잎·우유 넣고 5분"],
+["용정차","龙井茶 (Longjing)","중국 / 저장성 항저우","녹차","leaf","#b9c46a","서호 주변에서 나는 중국 대표 녹차예요. 솥에서 덖으며 손으로 눌러 잎이 납작하고 매끈해요.","볶은 밤 / 콩 / 산뜻한 단맛","80°C / 2분"],
+["벽라춘","碧螺春 (Biluochun)","중국 / 장쑤성 타이후","녹차","leaf","#a9c36b","잎을 소라 껍데기처럼 동그랗게 말아 만든 녹차예요. 과일나무 사이에서 자라 과일 향이 난다는 이야기가 있어요.","과일 / 꽃 / 부드러운 솜털 감촉","75°C / 2분"],
+["센차","煎茶 (Sencha)","일본 / 시즈오카 등","녹차","leaf","#a7b83a","잎을 쪄서(증제) 만든 일본 녹차예요. 일본에서 가장 많이 마시는 차예요.","풀 / 해초 / 상쾌한 쌉쌀함","75°C / 1분"],
+["교쿠로","玉露 (Gyokuro)","일본 / 교토 우지 등","녹차","leaf","#9fb54a","수확 전 약 3주 동안 차광막으로 햇빛을 가려 키워요. 감칠맛 성분이 많아 낮은 온도에서 천천히 우려요.","감칠맛 / 김 / 진한 단맛","50~60°C / 2분"],
+["말차","抹茶 (Matcha)","일본","가루 녹차","milk","#7fa33a","차광 재배한 잎(텐차)을 맷돌로 곱게 갈아 만든 가루차예요. 물에 풀어 대나무 솔(차선)로 저어 거품을 내서 마셔요.","진한 풀 / 감칠맛 / 크리미한 거품","70~80°C 물에 풀어 차선으로 격불"],
+["겐마이차","玄米茶 (Genmaicha)","일본","녹차 블렌드","grain","#d3bc6b","녹차에 볶은 현미를 섞은 차예요. 고소한 향 덕분에 식사와 함께 마시기 좋아요.","볶은 쌀 / 누룽지 / 가벼운 풀 향","85°C / 1분"],
+["호지차","ほうじ茶 (Hojicha)","일본 / 교토","볶은 녹차","smoke","#9b5a2c","녹차 잎을 센 불에 갈색이 되도록 볶아 만들어요. 쓴맛과 떫은맛이 적어 부드러워요.","구운 향 / 캐러멜 / 순한 맛","95°C / 30초~1분"],
+["우전","雨前","한국 / 하동·보성","녹차","bud","#c4c88a","곡우(4월 20일 무렵) 전에 딴 첫 어린잎으로 만든 녹차예요. 양이 적고 맛이 섬세해요.","여린 풀 / 은은한 단맛 / 맑은 여운","70°C / 1~2분"],
+["철관음","鐵觀音 (Tieguanyin)","중국 / 푸젠성 안시","우롱차","leaf","#d9b44a","반쯤 발효시킨 우롱차로, 잎을 동그랗게 말아 만들어요. 여러 번 우려도 향이 오래가요.","난초 / 꽃 / 버터 같은 부드러움","95°C / 1분, 여러 번 우림"],
+["대홍포","大紅袍 (Da Hong Pao)","중국 / 푸젠성 우이산","우롱차 (암차)","smoke","#a0471f","바위 절벽 틈에서 자라는 우이산 암차의 대표예요. 숯불에 여러 번 덖어(홍배) 진하고 깊어요.","미네랄 / 구운 과일 / 숯 향","100°C / 짧게 여러 번"],
+["동방미인","東方美人 (Oriental Beauty)","대만 / 신주","우롱차","leaf","#c97a35","작은 매미충이 잎을 갉아먹으면 차나무가 특유의 향을 만들어요. 그 잎으로 만들어 꿀 같은 단맛이 나요.","꿀 / 잘 익은 과일 / 홍차 같은 깊이","85~90°C / 2분"],
+["동정우롱","凍頂烏龍","대만 / 난터우","우롱차","leaf","#c9a043","대만 중부 산지에서 나는 공 모양 우롱차예요. 가볍게 덖어 꽃 향과 구수함이 같이 나요.","꽃 / 구운 견과 / 단맛","95°C / 1분"],
+["보이차","普洱茶 (Pu-erh)","중국 / 윈난성","흑차 (후발효차)","cake","#5c2412","대엽종 찻잎을 원반 모양으로 눌러(긴압) 숙성시키는 차예요. 자연 숙성한 생차와 빠르게 발효시킨 숙차가 있어요.","흙 / 나무 / 묵은 단맛","100°C / 한 번 헹군 뒤 짧게 여러 번"],
+["백호은침","白毫銀針 (Silver Needle)","중국 / 푸젠성 푸딩","백차","bud","#ecd99a","하얀 솜털로 덮인 새싹만 따서 시들리고 말리기만 해요. 가공을 거의 하지 않은 가장 순한 차 중 하나예요.","꿀 / 멜론 / 아주 섬세한 단맛","80°C / 3~4분"],
+["백모단","白牡丹 (Bai Mudan)","중국 / 푸젠성","백차","flower","#e2c27a","새싹 하나와 잎 한두 장을 함께 따서 만든 백차예요. 백호은침보다 조금 더 풍성한 맛이에요.","말린 꽃 / 건초 / 은은한 과일","85°C / 3분"],
+["군산은침","君山银针","중국 / 후난성 동정호","황차","bud","#e6cf6a","녹차와 비슷하지만 젖은 잎을 천에 싸서 묵히는 민황 과정을 거쳐 노란빛을 띠어요. 생산량이 매우 적어요.","옥수수 / 부드러운 단맛 / 순한 풀","80°C / 2~3분"],
+["자스민차","茉莉花茶 (Jasmine Tea)","중국 / 푸젠성 푸저우","가향 녹차","flower","#d7cf8a","녹차 잎 위에 막 핀 자스민 꽃을 겹겹이 쌓아 향을 옮겨요. 이 과정을 여러 번 반복할수록 향이 짙어져요.","자스민 꽃 / 달콤한 향","80°C / 2분"],
+["마테","Yerba Mate","아르헨티나 / 파라과이 / 우루과이","허브 (카페인 있음)","gourd","#8f9a3a","감탕나무과 식물의 잎을 말린 남미 전통 차예요. 조롱박 잔에 잎을 가득 담고 금속 빨대(봄비야)로 마시며 나눠 마시는 문화가 있어요.","풀 / 쌉쌀함 / 담배잎 같은 깊이","70~80°C 물을 조금씩 부어가며"],
+["과유사","Guayusa","에콰도르 / 아마존","허브 (카페인 있음)","leaf","#b48a3a","마테와 같은 감탕나무 속 식물이에요. 아마존 원주민이 새벽에 함께 마시던 차로 알려져 있어요.","부드러운 풀 / 단맛 / 쓴맛 적음","95°C / 5분"],
+["루이보스","Rooibos","남아프리카공화국 / 세더버그","허브 (무카페인)","leaf","#b8431b","남아공 서부 산지에서만 자라는 콩과 식물의 잎으로 만들어요. 카페인이 없어 밤에도 마시기 좋아요.","꿀 / 바닐라 / 나무 향","100°C / 5~7분"],
+["허니부시","Honeybush","남아프리카공화국","허브 (무카페인)","flower","#c26a2a","꽃에서 꿀 향이 나서 이름 붙은 식물로 만들어요. 루이보스와 비슷하지만 더 달콤하게 느껴져요.","꿀 / 말린 과일 / 부드러움","100°C / 5분"],
+["모로코 민트티","أتاي (Atay)","모로코","녹차 블렌드","leaf","#a9b35a","중국 녹차(건파우더)에 신선한 스피어민트와 설탕을 넣어 끓여요. 주전자를 높이 들어 따라 거품을 내는 게 손님 접대의 예절이에요.","시원한 민트 / 진한 단맛","끓는 물에 차·민트·설탕 넣고 3~5분"],
+["튀르키예 차이","Çay","튀르키예 / 리제","홍차","leaf","#a3311a","흑해 연안 리제 지방의 홍차를 2단 주전자(차이단륵)로 진하게 우려요. 작은 튤립 모양 유리잔에 담아 하루에도 여러 잔 마셔요.","진한 홍차 / 산뜻한 떫음","위 주전자에서 15분 진하게 우린 뒤 물로 희석"],
+["티베트 버터차","བོད་ཇ (Po Cha)","티베트","흑차 블렌드","milk","#d9b98a","눌러 만든 전차를 오래 끓인 뒤 야크 버터와 소금을 넣고 저어 섞어요. 고산지대에서 열량과 수분을 채워주는 음료예요.","짭짤함 / 버터 / 고소함","차를 오래 끓인 뒤 버터·소금과 섞기"],
+["타이 밀크티","ชาเย็น (Cha Yen)","태국","향신료 밀크티","milk","#e48a3a","향신료를 섞은 진한 홍차에 연유와 설탕을 넣고 얼음 위에 부어요. 선명한 주황색이 특징이에요.","연유 / 바닐라 / 진한 단맛","진하게 우려 연유와 섞고 얼음 위에"],
+["홍콩 밀크티","港式奶茶","홍콩","밀크티","milk","#b8875a","여러 홍차를 섞어 진하게 우리고 천 거름망으로 여러 번 걸러요. 거름망 모양 때문에 실크 스타킹 밀크티라는 별명이 있어요.","진한 홍차 / 무가당 연유 / 부드러움","끓여 우린 뒤 연유와 섞기"],
+["테 타릭","Teh Tarik","말레이시아 / 싱가포르","밀크티","milk","#c69a6a","홍차와 연유를 두 컵 사이로 길게 늘어뜨리듯 옮겨 부어 거품을 내요. 이름이 '당긴 차'라는 뜻이에요.","크리미한 거품 / 단맛","진하게 우려 연유 넣고 높이서 옮겨 붓기"],
+["케냐 홍차","Kenyan Black Tea","케냐 / 리프트밸리","홍차","leaf","#94321a","케냐는 세계 최대 홍차 수출국 중 하나예요. 잘게 부숴 둥글게 만든 CTC 방식이 많아 빨리 진하게 우러나요.","진한 바디 / 붉은 과일 / 강한 떫음","100°C / 3분"],
+["야우폰","Yaupon","미국 남동부","허브 (카페인 있음)","leaf","#9a8a3a","북미에 자생하는 식물 가운데 카페인이 있는 것으로 알려진 감탕나무 속 식물이에요. 원주민이 오래전부터 마셨어요.","부드러운 풀 / 쓴맛 적음","90°C / 4분"],
+["카모마일","Chamomile","유럽 / 이집트 등","꽃차 (무카페인)","flower","#e3c55a","국화과의 작은 흰 꽃을 말려 만든 차예요. 잠들기 전에 마시는 차로 사랑받아요.","사과 / 꿀 / 포근한 꽃 향","100°C / 5분"],
+["히비스커스","كركديه (Karkadé)","이집트 / 수단","꽃차 (무카페인)","flower","#b3123a","히비스커스 꽃받침을 말려 우린 차예요. 이집트에서는 차갑게 마시는 카르카데로 유명해요.","새콤한 산미 / 베리","100°C / 5분, 차갑게도"],
+["페퍼민트","Peppermint","유럽","허브 (무카페인)","leaf","#9fbf6a","페퍼민트 잎을 말려 우린 허브차예요. 식사 후 입가심으로 많이 마셔요.","시원한 멘톨 / 깔끔함","100°C / 5분"],
+["유자차","柚子茶","한국 / 고흥·거제","과일차","fruit","#e8b22a","유자를 껍질째 얇게 썰어 꿀이나 설탕에 재운 청을 뜨거운 물에 타 마셔요. 겨울철 대표 차예요.","상큼한 유자 / 달콤함 / 쌉쌀한 껍질","유자청 2~3스푼에 뜨거운 물"],
+["보리차","麥茶","한국","곡물차","grain","#b37a36","볶은 보리를 물에 넣고 끓여요. 많은 집에서 물 대신 마시는 차예요.","구수함 / 볶은 곡물","끓는 물에 넣고 10분 끓이기"],
+["오미자차","五味子茶","한국 / 문경 등","열매차","fruit","#c0263a","단맛·신맛·쓴맛·짠맛·매운맛 다섯 가지 맛이 난다는 오미자 열매로 만들어요. 찬물에 우려 붉은빛을 내요.","새콤함 / 다섯 가지 맛","찬물에 반나절 우리기"]
+];
+const G=[["전체",()=>true],["녹차/백차/황차",t=>/녹차|백차|황차/.test(t[3])],["홍차",t=>/홍차/.test(t[3])&&!/밀크/.test(t[3])],["우롱/흑차",t=>/우롱|흑차/.test(t[3])&&!/블렌드/.test(t[3])],["밀크티",t=>/밀크|버터/.test(t[3]+t[0])],["허브/꽃/곡물",t=>/허브|꽃차|곡물|과일|열매/.test(t[3])]];
+// 도트 찻잔 (24x16칸, 1칸=10)
+const CUP=[
+"........s...s...s.......",
+".......s...s...s........",
+"........s...s...s.......",
+"........................",
+"..oooooooooooooooooo....",
+"..ollllllllllllllllo....",
+"..ollllllllllllllllooooo",
+"..owwwwwwwwwwwwwwwwo...o",
+"..owwwwwwwwwwwwwwwwo...o",
+"..owwwwwwwwwwwwwwwwo...o",
+"..owwwwwwwwwwwwwwwwooooo",
+"...owwwwwwwwwwwwwwo.....",
+"....oooooooooooooo......",
+"........................",
+"dddddddddddddddddddddd..",
+"..oooooooooooooooooo...."];
+// 종류 아이콘 (5x5)
+const ICO={
+leaf:["...##","..###",".###.","###..","#...."],
+bud:["..#..",".###.",".###.","..#..","..#.."],
+flower:[".#.#.","#####","##.##","#####",".#.#."],
+spice:["..#..","#####",".###.",".#.#.","#...#"],
+milk:["..#..",".###.","#####","#####",".###."],
+grain:["#.#.#",".###.","#.#.#",".###.","..#.."],
+fruit:["...#.","..#..",".###.","#####",".###."],
+smoke:["..#..",".##..",".###.","#####",".###."],
+cake:[".###.","#...#","#.#.#","#...#",".###."],
+gourd:["..#..",".###.","..#..",".###.","#####"]};
+function drawCup(col,icon){
+  const C=10;let s='',lq='';
+  CUP.forEach((r,y)=>{for(let x=0;x<24;x++){const c=r[x];if(c==='.')continue;
+    if(c==='s')s+=`<rect class="st" style="animation-delay:${(y*.3).toFixed(1)}s" x="${x*C}" y="${y*C}" width="${C}" height="${C}" fill="#b9c2e6"/>`;
+    else if(c==='l')lq+=`<rect x="${x*C}" y="${y*C}" width="${C+.4}" height="${C+.4}" fill="${col}"/>`;
+    else s+=`<rect x="${x*C}" y="${y*C}" width="${C+.4}" height="${C+.4}" fill="${c==='o'?'#1238ff':c==='d'?'#c9cfec':'#fff'}"/>`;}});
+  s+=`<g class="lq">${lq}<rect x="40" y="50" width="30" height="10" fill="#fff" opacity=".35"/></g>`;
+  const g=ICO[icon]||ICO.leaf;
+  g.forEach((r,y)=>{for(let x=0;x<5;x++)if(r[x]==='#')s+=`<rect x="${(8+x)*C}" y="${(7+y)*C}" width="${C+.4}" height="${C+.4}" fill="#1238ff"/>`});
+  $('cup').innerHTML=s;
+}
+const $=id=>document.getElementById(id);
+let g=0,bag=[],hist=[],pos=-1;
+const pool=()=>T.map((t,i)=>i).filter(i=>G[g][1](T[i]));
+function refill(last){bag=pool();for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}if(bag.length>1&&bag[bag.length-1]===last)bag.unshift(bag.pop())}
+function show(i){
+  const t=T[i];
+  document.documentElement.style.setProperty('--tea',t[5]);
+  $('name').textContent=t[0];$('orig').textContent=t[1];$('where').textContent=t[2];
+  $('desc').textContent=t[6];$('taste').textContent=t[7];$('brew').textContent=t[8];
+  $('tag').textContent=t[3];$('hex').textContent='수색 '+t[5];
+  drawCup(t[5],t[4]);
+  $('back').disabled=pos<=0;
+  $('cnt').textContent=`${new Set(hist).size} / ${T.length}종 만나봤어요`;
+}
+function next(){
+  if(pos<hist.length-1){pos++;show(hist[pos]);return}
+  if(!bag.length)refill(hist[hist.length-1]);
+  const i=bag.pop();hist.push(i);pos=hist.length-1;show(i);
+}
+function back(){if(pos>0){pos--;show(hist[pos])}}
+$('chips').innerHTML=G.map((x,i)=>`<button class="chip" data-g="${i}" aria-pressed="${i===0}">${x[0]}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;g=+b.dataset.g;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));hist=hist.slice(0,pos+1);refill();next()});
+$('go').addEventListener('click',next);$('back').addEventListener('click',back);
+document.addEventListener('keydown',e=>{if(e.target.closest('button')&&e.key===' ')return;if(e.key===' '||e.key==='ArrowRight'){e.preventDefault();next()}else if(e.key==='ArrowLeft')back()});
+next();
+}
+</script>
+</body>
+</html>

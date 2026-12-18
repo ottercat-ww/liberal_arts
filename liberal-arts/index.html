@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>교양수업</title>
+<style>
+@font-face{font-family:"Pretendard";src:url("fonts/PretendardVariable.woff2") format("woff2-variations"),url("fonts/PretendardVariable.woff2") format("woff2");font-weight:45 920;font-display:swap}
+/* VOICE: 학교 시간표처럼 단정하고, 수업마다 살짝 이상한 교양 강좌 목록
+   IDEA: 모눈종이 위 수강 신청표, 출입증을 확인해야 들어갈 수 있음
+   PICTURE: 8칸 강의실 카드의 도트 아이콘 그리드
+   COLOUR/TYPE: 흰 바탕 + 옅은 모눈 + 파랑 / Pretendard
+   LAYOUT: 아이디 확인 화면 → 제목 + 4x2 카드 그리드 (태블릿/휴대폰 2열) */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#6b6b74;--blue:#1238ff;--pale:#eef1ff;--grid:#eef0f8;--line:#d9dcea}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard",system-ui,sans-serif;overflow-x:clip;min-height:100vh;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px}
+.gcard{width:min(100%,440px);background:#fff;border:2px solid var(--blue);padding:clamp(24px,5vw,40px);display:flex;flex-direction:column;gap:16px}
+.gcard h1{margin:0;font-size:clamp(30px,6vw,40px);font-weight:800;color:var(--blue);line-height:1.1}
+.gcard label{font-weight:600}
+.grow{display:flex;gap:8px}
+.grow input{flex:1;min-height:52px;padding:0 14px;border:2px solid var(--blue);background:#fff;font-size:16px}
+.grow input:focus{outline:none;background:var(--pale)}
+.ok{min-height:52px;padding:0 22px;border:0;background:var(--blue);color:#fff;font-weight:700;cursor:pointer}
+.ok:disabled{background:#c9cbd6;cursor:wait}
+.gerr{margin:0;min-height:1.4em;font-size:14px;color:#d12b4a}
+.gnote{margin:0;font-size:13px;color:var(--mute)}
+</style>
+<section class="gate" id="gate">
+  <form class="gcard" id="gform" novalidate>
+    <h1>교양수업</h1>
+    <label for="uid">아이디를 입력해주세요.</label>
+    <div class="grow">
+      <input id="uid" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="gerr">
+      <button class="ok" type="submit" id="okbtn">OK</button>
+    </div>
+    <p class="gerr" id="gerr" role="alert"></p>
+    <p class="gnote hide" id="gnote">아직 구글 시트와 연결되지 않은 미리보기예요. 예시 아이디 asdf123으로 들어갈 수 있어요.</p>
+  </form>
+</section>
+
+<style>
+.top{max-width:1240px;margin:0 auto;padding:clamp(32px,6vw,64px) max(5vw,16px) 20px}
+.top h1{margin:0;font-size:clamp(36px,6vw,56px);font-weight:800;letter-spacing:-.02em;line-height:1.05;color:var(--blue)}
+.top p{margin:10px 0 0;color:var(--mute)}
+.grid{max-width:1240px;margin:0 auto;padding:8px max(5vw,16px) 56px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;list-style:none}
+.port{position:relative;display:flex;flex-direction:column;gap:10px;height:100%;min-height:230px;padding:22px;background:#fff;border:2px solid var(--blue);transition:transform .15s ease,box-shadow .15s}
+a.port:hover{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--blue)}
+.port .ic{width:84px;height:84px;display:block;outline:2px solid var(--blue)}
+.port .ic svg{width:100%;height:100%;display:block}
+.port h2{margin:auto 0 0;font-size:21px;font-weight:700;line-height:1.25}
+.port p{margin:0;color:var(--mute);font-size:14px}
+.lamp{position:absolute;right:18px;top:20px;width:10px;height:10px;background:var(--blue)}
+.port.off{border-style:dashed;border-color:var(--line)}
+.port.off .ic{outline-color:var(--line)}
+.port.off .lamp{background:var(--line)}
+.port.off h2{color:#a0a2ad}
+@media(max-width:960px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.grid{gap:10px}.port{min-height:190px;padding:16px}.port .ic{width:64px;height:64px}.port h2{font-size:17px}}
+</style>
+<div id="home" class="hide">
+  <header class="top">
+    <h1>교양수업</h1>
+    <p>오늘 들을 수업을 하나 골라 보세요</p>
+  </header>
+  <ul class="grid" id="grid"></ul>
+</div>
+
+<script>
+{
+// ── 아이디 확인 설정 ─────────────────────────────
+// Apps Script 웹앱을 배포한 뒤 받은 주소를 아래에 붙여넣으세요.
+const API="https://script.google.com/macros/s/AKfycbzfwq-x6afwnIWjEuKyur9vQgGSEpkKHzTktmMU409C5didvKwcOLIVrkTkcN7QLvinqQ/exec";
+const CONNECTED=API.startsWith('https://');
+const PREVIEW_ID="asdf123"; // 시트 연결 전 미리보기에서만 쓰는 예시 아이디
+// ────────────────────────────────────────────────
+const PAGES=[
+  {href:"tea/index.html",title:"다도 교실",desc:"세계의 차를 랜덤으로 한 잔씩",icon:"cup",ready:true},
+  {href:"pub/index.html",title:"GALAXY PUB",desc:"사장 마음대로 내주는 정체불명의 술",icon:"glass",ready:true},
+  {href:"library/index.html",title:"도서관",desc:"사서가 한 권씩 골라주는 지루한 책들",icon:"shelf",ready:true},
+  {href:"every/index.html",title:"에브리 책방",desc:"애들은 가라!",icon:"qbox",ready:true},
+  {href:"flower/index.html",title:"꽃꽂이 교실",desc:"작은 꽃부터 거대한 꽃까지, 당신 크기에 맞춰서",icon:"flower",ready:true},
+  {href:"pharmacy/index.html",title:"돈트 이그노어 약국",desc:"그 이후부터는 당신의 책임입니다",icon:"pill",ready:true},
+  {href:"cafe/index.html",title:"언럭키 히프노스 힐링 카페",desc:"2시간 넘게 누워 있으면 침대가 당신을…",icon:"bed",ready:true},
+  {href:"meditate/index.html",title:"명상 교실",desc:"잡념을 잡아 보세요. 자면 안 됩니다!",icon:"zen",ready:true}
+];
+const PIX={"qbox": ["################", "##............##", "##....#####...##", "##...#######..##", "##...##...##..##", "##...##...##..##", "##......###...##", "##.....##.....##", "##.....##.....##", "##.....##.....##", "##............##", "##............##", "##.....##.....##", "##.....##.....##", "##............##", "################"], "flower": ["..........#.....", "...#....##......", "....##.##.......", ".....#.###..##..", ".###.########...", "...#########....", ".....##..#......", "....###..#......", "..##########....", "..##..#######...", ".#....#######...", "......##.#.###..", ".......#.#...#..", ".........##.....", "..........#.....", "..........##...."], "pill": ["################", "#.##############", "##.#####.#######", "###.#####.######", "###...###.######", "####..##..####.#", "####...#..###.##", "#####..##.####.#", "######..#..###.#", "#.#####..#..#..#", "##..####.#..#..#", "###...##..#....#", "####.....#...#.#", "#######......#.#", "######.###.....#", "####..#######..."], "bed": ["################", "#########.######", "########..######", "#######....#####", "######......####", "######....#.####", "#####.....##..##", "#####.....##..##", "####.......#####", "###.........####", "###..........###", "###..........###", "################", "###..........###", "###..........###", "################"], "zen": ["......####......", "......####......", "......####......", "......####......", ".......##.......", ".....######.....", ".....######.....", ".....######.....", ".....######.....", ".###.######.###.", "################", "################", ".##############.", "....#########...", "......####......", ".......##......."], "shelf": ["................", "..############..", "..#.#..#..####..", "..############..", "..#.#..#######..", "..############..", "..#..#.#..####..", "..############..", "..#.##########..", "..############..", "..#.#.#..#####..", "..############..", "..#.#..#..#.##..", "..############..", "..############..", "................"], "cup": ["................", "....#..#..#.....", ".....#..#..#....", "....#..#..#.....", "................", "..##########....", "..##########.##.", "..##########..#.", "..##########..#.", "..##########.##.", "...########.....", "....######......", "................", ".##############.", "..############..", "................"], "glass": ["................", ".##############.", "..############..", "...##########...", "....########....", ".....######.....", "......####......", ".......##.......", ".......##.......", ".......##.......", ".......##.......", ".......##.......", ".....######.....", "....########....", "................", "................"], "lock": ["................", "................", ".....######.....", "....##....##....", "....#......#....", "....#......#....", "...##########...", "...##########...", "...####..####...", "...####..####...", "...#####.####...", "...##########...", "...##########...", "................", "................", "................"]};
+const ICON=new Proxy({},{get:(_,k)=>{const g=PIX[k]||PIX.cup,lock=k==='lock',on=lock?'#b9bccb':'#1238ff',ln=lock?'#eceef5':'#e6e9f5';
+  let s=`<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" fill="#fff"/>`;
+  for(let i=1;i<16;i++)s+=`<path d="M${i} 0V16M0 ${i}H16" stroke="${ln}" stroke-width=".06"/>`;
+  g.forEach((r,y)=>{for(let x=0;x<16;x++)if(r[x]==='#')s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${on}"/>`});
+  return s+'</svg>'}});
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+function showHome(){
+  $('gate').classList.add('hide');$('home').classList.remove('hide');
+  $('grid').innerHTML=PAGES.map(p=>{
+    const inner=`<span class="lamp"></span><span class="ic">${ICON[p.ready?(p.icon||'cup'):'lock']}</span><h2>${esc(p.title)}</h2><p>${esc(p.desc)}</p>`;
+    return p.ready?`<li><a class="port" href="${esc(p.href)}">${inner}</a></li>`:`<li><div class="port off" aria-disabled="true">${inner}</div></li>`;
+  }).join('');
+}
+// 한 번 통과하면 브라우저 탭을 닫을 때까지 다시 묻지 않음
+const KEY='liberal-arts-pass';
+let passed=false;try{passed=sessionStorage.getItem(KEY)==='1'}catch(e){}
+if(passed)showHome();else{$('uid').focus();if(!CONNECTED)$('gnote').classList.remove('hide')}
+
+async function check(id){
+  if(!CONNECTED)return id===PREVIEW_ID;
+  const r=await fetch(API+'?id='+encodeURIComponent(id));
+  const j=await r.json();return j&&j.ok===true;
+}
+let busy=false;
+$('gform').addEventListener('submit',async e=>{
+  e.preventDefault();if(busy)return;
+  const id=$('uid').value.trim();
+  if(!id){$('gerr').textContent='아이디를 입력해주세요.';return}
+  busy=true;$('okbtn').disabled=true;$('okbtn').textContent='확인 중';$('gerr').textContent='';
+  let ok=false;
+  try{ok=await check(id);if(!ok)$('gerr').textContent='등록되지 않은 아이디예요.'}
+  catch(err){$('gerr').textContent='아이디 목록을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'}
+  busy=false;$('okbtn').disabled=false;$('okbtn').textContent='OK';
+  if(ok){try{sessionStorage.setItem(KEY,'1')}catch(e){}showHome()}
+});
+}
+</script>
+</body>
+</html>

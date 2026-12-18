@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우주 주점</title>
+<style>
+@font-face{font-family:"Pretendard";src:url("../fonts/PretendardVariable.woff2") format("woff2-variations"),url("../fonts/PretendardVariable.woff2") format("woff2");font-weight:45 920;font-display:swap}
+/* VOICE: 은하 변두리 수상한 주점, 귀찮아하는 사장
+   IDEA: 외계 바 카운터, 손님 출입증 확인 후 딱 세 잔만 내어줌
+   PICTURE: 별이 흩뿌려진 밤하늘 앞, 잔에 정체불명 술이 차오르는 SVG
+   COLOUR/TYPE: 검정 + 흰색/회색 + 파랑 하나, 술만 여러 색이 섞임 / Pretendard
+   LAYOUT: 상단 무대(잔) + 카운터 카드(결과·버튼), 아래 오늘 받은 잔 기록. 860px 이하 세로 */
+:root{color-scheme:dark;--bg:#000;--deep:#0e0e10;--ink:#f5f5f5;--mute:#9a9aa0;--line:#26262b;--acc:#3d7bff;--liq:#3d7bff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.big{font-family:"Pretendard",system-ui,sans-serif;font-weight:700;letter-spacing:-.01em;line-height:1.1;text-wrap:balance;margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.sky{position:fixed;inset:0;z-index:0;background:#000;pointer-events:none}
+.top,.wrap,.log{position:relative;z-index:1}
+.sky svg{width:100%;height:100%}
+.top{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 4px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.home{position:relative;z-index:1;display:inline-block;margin:16px max(5vw,16px) 0;padding:8px 14px;border:1px solid var(--line);border-radius:999px;color:var(--mute);text-decoration:none;font-size:14px}.home:hover{color:var(--ink);border-color:var(--acc)}
+.top h1{font-size:clamp(32px,5vw,48px);letter-spacing:.02em}
+.top p{margin:0;color:var(--mute);font-size:15px}
+</style>
+<div class="sky" aria-hidden="true"><svg id="stars"></svg></div>
+<a class="home" href="../index.html">← 메뉴로</a>
+<header class="top">
+  <h1>GALAXY PUB</h1>
+  <p>술? 으, 귀찮아... 세 잔 정도면 충분하지? 뭐? 주문? 웃기고있네, 사장 마음이지!</p>
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(5vw,16px) 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px}
+.stage{position:relative;border-radius:28px;background:#0a0a0c;border:1px solid var(--line);display:grid;place-items:center;min-height:420px;overflow:hidden}
+.stage svg{width:min(60%,230px);height:auto;position:relative;shape-rendering:crispEdges;margin:28px 0}
+.glow{position:absolute;width:70%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in oklab,var(--liq) 40%,transparent),transparent);transition:background .8s}
+.px{opacity:0;animation:pin .14s steps(1) forwards}
+@keyframes pin{to{opacity:1}}
+.bb{animation:rise 2.4s steps(8) infinite}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:.8}100%{transform:translateY(-7px);opacity:0}}
+@keyframes bub{0%{opacity:0;transform:translateY(0)}20%{opacity:.7}100%{opacity:0;transform:translateY(-120px)}}
+.abv{position:absolute;right:18px;top:16px;font-weight:600;font-size:18px;padding:2px 14px;border-radius:999px;background:var(--acc);color:#fff;display:none}
+.on~.abv,.stage.has .abv{display:block}
+.planet{position:absolute;left:-40px;bottom:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9fc0ff,#1f4fd1 55%,#06123a);opacity:.5}
+</style>
+<main class="wrap">
+  <section class="stage" id="stage" aria-hidden="true">
+    <div class="glow"></div>
+    <svg viewBox="0 0 16 22" id="glass"></svg>
+    <span class="abv" id="abv"></span>
+  </section>
+
+<style>
+.card{border-radius:28px;background:var(--deep);border:1px solid var(--line);padding:clamp(20px,3vw,36px);display:flex;flex-direction:column;gap:16px}
+.lbl{font-size:14px;color:var(--mute)}
+.btn{min-height:52px;padding:0 22px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-weight:500;cursor:pointer}
+.btn:disabled{background:#2a2a2f;color:#8a8a90;cursor:not-allowed}
+.err{color:#8fb3ff;font-size:14px;min-height:1.4em;margin:0}
+.big{font-size:clamp(30px,4.2vw,46px)}
+.parts{display:flex;flex-wrap:wrap;gap:8px}
+.parts span{padding:6px 12px;border-radius:10px;background:#18181c;font-size:14px}
+.parts b{color:#8fb3ff;font-weight:500;margin-inline-end:6px}
+.serve{min-height:64px;font-size:19px;width:100%;margin-top:12px}
+.left{margin-top:18px}
+.left{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
+.left i{width:18px;height:22px;border:2px solid var(--acc);border-top:0;border-radius:0 0 6px 6px;background:var(--acc)}
+.left i.used{background:transparent;border-color:#45454d}
+.hide{display:none!important}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{min-height:300px}}
+</style>
+  <section class="card">
+    <div id="bar">
+      <div aria-live="polite">
+        <p class="big" id="drink">바텐더가 잔을 닦고 있어요…</p>
+      </div>
+      <div class="parts" id="parts"></div>
+      <button class="btn serve" id="serve">술 한 잔 주시오!</button>
+      <div class="left" id="left"></div>
+      <p class="err" id="done"></p>
+    </div>
+  </section>
+</main>
+
+<style>
+.log{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 48px}
+.log h2{font-size:24px;margin-bottom:10px}
+.log ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.log li{padding:16px 18px;border-radius:18px;background:var(--deep);border:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.log .dot{flex:none;width:14px;height:14px;border-radius:50%;margin-top:6px}
+.log .n{font-size:13px;color:var(--mute)}
+</style>
+<section class="log hide" id="logw">
+  <h2>오늘 받은 잔</h2>
+  <ol id="log"></ol>
+</section>
+
+<script>
+{
+const MAX=3;
+const A=["부드러운 목넘김의","묵직한","실키한","톡 쏘는","탄산의","크리미한","깔끔한","진득한","청량한","화끈한","눅눅한","미끈한","끈적한","텁텁한","폭신한"];
+const B=["달콤한","쌉쌀한","새콤한","스모키한","고소한","상큼한","드라이한","꽃향기 나는","짭짤한","코딱지맛","블루베리맛","솜사탕맛","체리맛","흙맛","지렁이맛","귀지맛","잡초맛","썩은계란맛","비누맛","토마토맛 토맛","계피맛","먼지맛"];
+const C=["화이트와인","레드와인","막걸리","소주","위스키","사케","히레","맥주","하이볼","샴페인","데킬라","양주"];
+const COL=["#7b5cff","#c6ff4a","#ff5fa2","#3fe0d0","#ffb13b","#9b2cff","#5aa9ff","#ff6b3d","#f3eec0","#7dff9b","#d14bff","#ffd6f0","#b3122e","#2b8a3e","#8b5a2b","#e9e9e9"];
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let used=0;
+
+// 별 그리기
+const st=$('stars');
+const drawStars=()=>{const W=innerWidth,H=innerHeight;let s='';for(let i=0;i<140;i++){const r=Math.random()*1.4+.3;s+=`<circle cx="${(Math.random()*W).toFixed(1)}" cy="${(Math.random()*H).toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" opacity="${(Math.random()*.7+.2).toFixed(2)}"/>`}st.setAttribute('viewBox',`0 0 ${W} ${H}`);st.innerHTML=s};
+drawStars();
+
+
+// 도트 술잔: 16x22 칸, 아래에서 위로 한 줄씩 차오름
+const HALF=[7,7,7,7,7,7,7,6,6,5,4,3,2]; // 정수 반폭: 좌우 대칭
+function drawGlass(cols){
+  let s='',rows=[];
+  const W=16,cx=8;
+  // 잔 몸통 (0~12행)
+  HALF.forEach((h,y)=>{rows[y]=[cx-h,cx+h-1]});
+  const fillTop=2,n=cols.length,inner=[];
+  for(let y=0;y<HALF.length;y++){const [l,r]=rows[y];
+    for(let x=l;x<=r;x++){
+      const edge=x===l||x===r||y===HALF.length-1;
+      if(edge){s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="#e8e8ec"/>`;continue}
+      if(y>=fillTop)inner.push([x,y]);
+    }}
+  // 액체: 위에서부터 색 띠 n개
+  const span=HALF.length-1-fillTop;
+  inner.forEach(([x,y])=>{
+    if(!n)return;const band=Math.min(n-1,Math.floor((y-fillTop)/span*n));
+    const delay=((HALF.length-1-y)*0.09).toFixed(2);
+    const shine=x===rows[y][0]+1&&y<HALF.length-3;
+    s+=`<rect class="px" style="animation-delay:${delay}s" x="${x}" y="${y}" width="1.04" height="1.04" fill="${cols[band]}"/>`;
+  });
+  // 다리와 받침
+  for(let y=13;y<19;y++)s+=`<rect x="7" y="${y}" width="2" height="1" fill="#e8e8ec"/>`;
+  s+=`<rect x="3" y="19" width="10" height="1" fill="#e8e8ec"/><rect x="2" y="20" width="12" height="1" fill="#e8e8ec"/>`;
+  // 기포
+  [[6,10,0],[9,11,.8],[10,9,1.6]].forEach(([x,y,d])=>s+=`<rect class="bb" style="animation-delay:${1.2+d}s" x="${x}" y="${y}" width="1" height="1" fill="#fff" opacity="0"/>`);
+  $('glass').innerHTML=s;
+}
+drawGlass([]);
+function renderLeft(){
+  let h='';for(let i=0;i<MAX;i++)h+=`<i class="${i<used?'used':''}"></i>`;
+  $('left').innerHTML=h+`<span>남은 잔 ${MAX-used} / ${MAX}</span>`;
+}
+
+renderLeft();
+
+$('serve').addEventListener('click',()=>{
+  if(used>=MAX)return;
+  used++;
+  const a=pick(A),b=pick(B),c=pick(C),abv=Math.floor(Math.random()*51);
+  const n=1+Math.floor(Math.random()*3),cs=[];while(cs.length<n){const x=pick(COL);if(!cs.includes(x))cs.push(x)}
+  const st3=[cs[0],cs[Math.min(1,n-1)],cs[n-1]];drawGlass(cs);
+  const col=cs[0];document.documentElement.style.setProperty('--liq',col);
+
+  $('stage').classList.add('has');
+  $('abv').textContent=`${abv}%`;
+  const name=`${a} ${b} ${c}`;
+  $('drink').textContent=name;
+  $('parts').innerHTML='';
+  [["식감",a],["맛",b],["주종",c],["도수",abv+"%"]].forEach(([k,v])=>{const s=document.createElement('span');const t=document.createElement('b');t.textContent=k;s.append(t,v);$('parts').append(s)});
+  const li=document.createElement('li');
+  li.innerHTML=`<span class="dot"></span><div><div class="n"></div><div class="nm"></div></div>`;
+  li.querySelector('.dot').style.background=`linear-gradient(${st3.join(',')})`;
+  li.querySelector('.n').textContent=`${used}번째 잔 / 도수 ${abv}%`;
+  li.querySelector('.nm').textContent=name;
+  $('log').append(li);$('logw').classList.remove('hide');
+  renderLeft();
+  if(used>=MAX){$('serve').disabled=true;$('serve').textContent='오늘은 여기까지!';$('done').textContent='더 마시고 싶으면 새로고침해 주세요.'}
+});
+}
+</script>
+</body>
+</html>

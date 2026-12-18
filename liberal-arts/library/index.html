@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도서관</title>
+<style>
+@font-face{font-family:"Pretendard";src:url("../fonts/PretendardVariable.woff2") format("woff2-variations"),url("../fonts/PretendardVariable.woff2") format("woff2");font-weight:45 920;font-display:swap}
+/* VOICE: 조용하고 성실한 동네 도서관, 살짝 지루하지만 다정한 사서
+   IDEA: 모눈종이 위 픽셀 책장, 사서가 한 권을 쓱 꺼내 건넴
+   PICTURE: 파란 픽셀 책장 SVG, 추천된 책 한 권이 칸에서 튀어나옴
+   COLOUR/TYPE: 흰 바탕 + 모눈 + 파랑 #1238ff 하나 / Pretendard
+   LAYOUT: 책장(왼쪽) + 추천 카드(오른쪽), 아래 음악과 대출 카드. 860px 이하 세로 */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#6b6b74;--blue:#1238ff;--pale:#eef1ff;--grid:#e9ecf7}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard",system-ui,sans-serif;overflow-x:clip;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+h1,h2{margin:0;line-height:1.15;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.home{display:inline-block;margin:16px max(5vw,16px) 0;padding:8px 14px;border:1px solid var(--blue);border-radius:999px;color:var(--blue);background:#fff;text-decoration:none;font-size:14px}
+.home:hover{background:var(--pale)}
+.top{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 8px}
+.top h1{font-size:clamp(34px,5vw,48px);font-weight:800;color:var(--blue)}
+.top p{margin:8px 0 0;color:var(--mute);max-width:60ch}
+</style>
+<a class="home" href="../index.html">← 메뉴로</a>
+<header class="top">
+  <h1>도서관</h1>
+  <p>다양한 장르의 도서들이 존재하지만, 딱 보기에는 조금 지루해보이네요.</p>
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(5vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px}
+.box{background:#fff;border:2px solid var(--blue)}
+.shelf{display:grid;place-items:center;padding:24px;min-height:380px}
+.shelf svg{width:100%;max-width:440px;height:auto;shape-rendering:crispEdges}
+.bk{transition:transform .35s cubic-bezier(.3,1.6,.5,1),fill .2s}
+.bk.out{transform:translateY(-14px);fill:#fff;stroke:var(--blue);stroke-width:2;fill-opacity:1}
+.rec{display:flex;flex-direction:column;gap:14px;padding:clamp(20px,3vw,36px)}
+.lbl{display:inline-block;align-self:flex-start;padding:2px 10px;background:var(--blue);color:#fff;font-size:13px;font-weight:600}
+.title{font-size:clamp(28px,3.8vw,42px);font-weight:800;min-height:2.3em;display:flex;align-items:flex-end}
+.say{margin:0;color:var(--mute);padding-top:12px;border-top:1px dashed var(--blue)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:12px}
+.b1{flex:1 1 200px;min-height:56px;border:0;background:var(--blue);color:#fff;font-size:18px;font-weight:600}
+.b1:hover{background:#0024d6}
+.b2{min-height:56px;padding:0 20px;border:2px solid var(--blue);background:#fff;color:var(--blue);font-weight:600}
+.b2:disabled{border-color:#c9cbd6;color:#a0a2ad;cursor:not-allowed}
+.cnt{font-size:13px;color:var(--mute);margin:0}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.shelf{min-height:260px}}
+</style>
+<main class="wrap">
+  <section class="box shelf" aria-hidden="true"><svg id="shelf"></svg></section>
+  <section class="box rec">
+    <h2 class="title" id="title" aria-live="polite">어떤 책을 찾으세요?</h2>
+    <p class="say" id="say">사서가 안경을 고쳐 쓰며 책장을 훑어보고 있어요.</p>
+    <div class="btns">
+      <button class="b1" id="pick">사서의 추천</button>
+    </div>
+    <p class="cnt" id="cnt"></p>
+  </section>
+</main>
+
+<style>
+.ytbox{position:fixed;left:0;bottom:0;width:200px;height:113px;opacity:0;pointer-events:none;z-index:-1}
+.mtog{position:fixed;right:16px;bottom:16px;min-height:44px;padding:0 16px;border:2px solid var(--blue);border-radius:999px;background:#fff;color:var(--blue);font-weight:600;font-size:14px}
+.mtog:hover{background:var(--pale)}
+.wrap{padding-bottom:88px}
+</style>
+<div class="ytbox" aria-hidden="true"><div id="yt"></div></div>
+<button class="mtog" id="mbtn" aria-pressed="false">음악 끄기</button>
+
+<script>
+{
+const BOOKS=`초등 영어사전
+속뜻풀이 초등국어사전
+보리 의성어 의태어 사전
+보리 국어사전
+다문화 백과사전
+표준국어대사전
+우리말 큰사전
+한국민족문화대백과사전
+브리태니커 백과사전
+식물도감
+최소한의 세금공부
+재무제표 모르면 주식투자 절대로 하지마라
+IFRS 재무회계 워크북
+세법개론
+원가관리회계
+중급회계
+고급회계
+법인세법
+부가가치세법
+소득세법
+일반통계학
+기초통계학
+사회과학 통계분석 기초
+SPSS 30 매뉴얼
+세상에서 가장 쉬운 통계학 입문
+확률로 바라본 수학적 일상
+미적분학
+선형대수학
+수리통계학
+회귀분석
+중대재해처벌법 산업안전보건법 해설
+위험성평가해설
+건설공사 스마트 핸드북
+해법 건축구조역학
+건축시공학
+강구조물 진단 및 유지관리
+공정관리 실무와 기준
+현장에서 다시 쓴 표준시방서
+공장관리기술사
+포인트 재료 및 구조 역학
+행정학 기출 오마주 500제
+행정학 기출문제집
+곁에 두고 보는 공무원 예산문답 50
+행정학개론
+지방자치론
+정책학원론
+재무행정론
+조직론
+인사행정론
+지방재정론
+한국어 문법 총론 1
+한국어 문법 총론 2
+사고의 본질
+기계가 언어를 사용한다는 것에 대한 인문학적 사유
+한 권에 끝내는 한글 맞춤법
+국어학개설
+음운론
+형태론
+통사론
+의미론
+토양학
+조경수 식재관리기술
+수의학 전공자를 위한 한방수의학 입문
+작물생리학
+식물병리학
+농약학
+재배학원론
+토양비료학
+농업기계학
+시설원예학
+몽실 언니
+강아지똥
+너도 하늘말나리야
+나쁜 어린이표
+내 짝꿍 최영대
+문제아
+상계동 아이들
+마당을 나온 암탉
+나의 라임오렌지나무
+사랑의 학교
+빨간 머리 앤
+소공녀
+소공자
+비밀의 화원
+키다리 아저씨
+작은 아씨들
+톰 소여의 모험
+허클베리 핀의 모험
+15소년 표류기
+80일간의 세계 일주
+해리 포터와 마법사의 돌
+비밀의 집
+마법의 시간여행
+나니아 연대기
+끝없는 이야기
+모모
+이상한 나라의 앨리스
+오즈의 마법사
+샬롯의 거미줄
+보물섬`.split('\n').map(s=>s.trim()).filter(Boolean);
+const SAY=["아주 좋은 책이에요.","모든 책은 읽을 가치가 있답니다.","이 책 정말 재밌어요! 아, 너무 시끄러웠나...","이건 어떤가요?","이건 정말 잘 안 드리는 건데...","이상하게 아무도 안 빌려 가시더라고요...","정말 가치 있는 책이죠."];
+const YTID="tlcEurH9Cpg";
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let bag=[],cur=null,last=null,seen=new Set(),lastSay=null;
+
+// 픽셀 책장 그리기 (1칸 = 10)
+const S=$('shelf'),C=10,COLS=32,ROWS=26;
+S.setAttribute('viewBox',`0 0 ${COLS*C} ${ROWS*C}`);
+let svg=`<rect x="0" y="0" width="${COLS*C}" height="${ROWS*C}" fill="#1238ff"/><rect x="${C}" y="${C}" width="${(COLS-2)*C}" height="${(ROWS-2)*C}" fill="#fff"/>`;
+const shelfY=[8,16,24];const books=[];
+shelfY.forEach((y,si)=>{
+  svg+=`<rect x="${C}" y="${y*C}" width="${(COLS-2)*C}" height="${C}" fill="#1238ff"/>`;
+  let x=1;
+  while(x<COLS-1){
+    const w=Math.min(1+(Math.random()<.3?1:0),COLS-1-x),h=5+Math.floor(Math.random()*3);
+    books.push({x,y:y-h,w,h});x+=w;
+  }
+});
+books.forEach((b,i)=>{const o=.45+((i*37)%55)/100;svg+=`<rect class="bk" data-i="${i}" x="${b.x*C}" y="${b.y*C}" width="${b.w*C}" height="${b.h*C}" fill="#1238ff" fill-opacity="${o.toFixed(2)}" stroke="#fff" stroke-width="1"/>`});
+S.innerHTML=svg;
+const bkEls=[...S.querySelectorAll('.bk')];
+
+function refill(){bag=BOOKS.map((_,i)=>i);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}if(bag.length>1&&bag[bag.length-1]===last)bag.unshift(bag.pop())}
+$('pick').addEventListener('click',()=>{
+  if(!bag.length)refill();
+  cur=bag.pop();last=cur;seen.add(cur);
+  $('title').textContent=BOOKS[cur];
+  let sy;do{sy=pick(SAY)}while(sy===lastSay&&SAY.length>1);lastSay=sy;
+  $('say').textContent='사서: '+sy;
+  $('cnt').textContent=`전체 ${BOOKS.length}권 중 ${seen.size}권 추천받았어요`;
+  bkEls.forEach(e=>e.classList.remove('out'));
+  pick(bkEls).classList.add('out');
+});
+
+// 열람실 음악: 들어오면 자동 재생 (브라우저가 소리를 막으면 첫 클릭 때 소리 켜짐)
+let yt=null,muted=false;
+const mb=$('mbtn');
+window.onYouTubeIframeAPIReady=()=>{
+  yt=new YT.Player('yt',{width:200,height:113,videoId:YTID,
+    playerVars:{autoplay:1,loop:1,playlist:YTID,controls:0,rel:0,playsinline:1},
+    events:{onReady:e=>{e.target.setVolume(60);e.target.playVideo();
+      setTimeout(()=>{if(e.target.getPlayerState()!==1){e.target.mute();e.target.playVideo();needUnmute=true}},1200)}}});
+};
+let needUnmute=false;
+const wake=()=>{if(yt&&yt.playVideo&&!muted){if(needUnmute){yt.unMute();needUnmute=false}yt.playVideo()}};
+['pointerdown','keydown','touchstart'].forEach(t=>addEventListener(t,wake,{capture:true}));
+mb.addEventListener('click',e=>{e.stopPropagation();if(!yt||!yt.pauseVideo)return;
+  muted=!muted;if(muted){yt.pauseVideo();mb.textContent='음악 켜기'}else{yt.unMute();needUnmute=false;yt.playVideo();mb.textContent='음악 끄기'}
+  mb.setAttribute('aria-pressed',String(muted))});
+const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.append(tag);
+}
+</script>
+</body>
+</html>
